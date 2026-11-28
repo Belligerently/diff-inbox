@@ -1,0 +1,21 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+
+demo = false
+parser = OptionParser.new do |options|
+  options.banner = "Usage: diff-inbox [--demo]"
+  options.on("--demo", "Open a sample inbox without a GitHub connection") { demo = true }
+end
+begin
+  parser.parse!
+  raise OptionParser::InvalidArgument, ARGV.join(" ") unless ARGV.empty?
+rescue OptionParser::ParseError => error
+  abort "#{error.message}\n#{parser}"
+end
+
+require "bundler/setup"
+require_relative "../lib/pr_manager/application"
+
+PRManager::Application.new(demo: demo).run
