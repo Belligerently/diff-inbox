@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Diff Inbox
+Comment=Review GitHub pull requests across repositories
+Exec=diff-inbox
+Terminal=false
+Categories=Development;RevisionControl;
+Actions=Demo;
+
+[Desktop Action Demo]
+Name=Open local demo
+Exec=diff-inbox --demo

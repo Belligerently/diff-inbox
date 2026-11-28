@@ -4,6 +4,34 @@ A native Linux pull request inbox for maintainers. Review changes, check CI, and
 
 ## Run on Void Linux
 
+Signed XBPS packages are available for Void Linux x86_64 and AArch64 with glibc.
+
+```sh
+sudo xbps-install -S --repository=https://repo.belligerently.dev diff-inbox
+```
+
+On first install, check that XBPS shows the signing key fingerprint `05:40:c5:3d:10:68:9f:16:b3:11:2a:f7:1e:b4:b2:7f` before accepting it. To receive updates through XBPS, save the [repository configuration](https://repo.belligerently.dev/void-pkgs.conf) to `/etc/xbps.d/void-pkgs.conf`.
+
+Run `diff-inbox` for the live GitHub inbox or `diff-inbox --demo` for the offline demo. The package includes the pinned Ruby gems. Install `github-cli` separately for live browser sign-in.
+
+The source archives for the published package include the build recipe and bundled dependency sources.
+
+- [AArch64 source archive](https://github.com/Belligerently/void-pkgs/releases/download/diff-inbox-0.1.0_1/diff-inbox-0.1.0_1-source.tar.xz)
+- [x86_64 source archive](https://github.com/Belligerently/void-pkgs/releases/download/diff-inbox-0.1.0_1/diff-inbox-0.1.0_1-x86_64-source.tar.xz)
+
+### Build the XBPS package
+
+From a checkout on Void, install the build dependencies and run the package builder. Build on the architecture you’ll install on because several gems contain native extensions.
+
+```sh
+sudo xbps-install -S git ruby ruby-devel base-devel pkgconf gtk+3-devel gobject-introspection libgirepository-devel cairo-devel libffi-devel
+sh packaging/xbps/build.sh ./xbps-repo
+```
+
+The builder resolves the pinned gems from `Gemfile.lock` and writes the package and XBPS index to `./xbps-repo`.
+
+### Run from source
+
 Use Ruby 3.4 or newer. Install the GTK3 and native gem build dependencies with your normal XBPS privileges.
 
 ```sh
@@ -64,7 +92,7 @@ bundle exec rubocop --lint
 1. **Inbox and review preview.** This slice supports a manually selected set of repositories, open and draft PRs, text filtering, cached snapshots, a read-only diff and CI view, and a local review bundle export. GitHub calls run in a bounded Ruby thread pool. `keyed_coalescer` shares overlapping HTTP reads. `byte_batcher` enforces the serialized JSON file size.
 2. **Review workflow.** Build on commit-anchored drafts, GitHub submissions, replies, and thread resolution with review activity and account switching.
 3. **Maintainer queues and merge.** Build on the review-needed, failing-CI, and ready-to-merge filters with saved views and GitHub merge queues.
-4. **Distribution and additional sources.** Run the demo and a real review on Void x86_64 and AArch64 under Wayland and X11. Build the XBPS package and consider Flatpak afterward. Add account selection and a credential store before adding other forges. Keep the implementation in Ruby unless profiling identifies a concrete need for a separate component.
+4. **Distribution and additional sources.** Test the XBPS package on Void x86_64 and AArch64 under Wayland and X11, then consider Flatpak. Add account selection and a credential store before adding other forges. Keep the implementation in Ruby unless profiling identifies a concrete need for a separate component.
 
 Browser sign-in uses the official GitHub CLI OAuth client. Repository entry takes explicit repository names, including repositories in multiple organizations. An organization browser and multiple accounts are later product decisions.
 

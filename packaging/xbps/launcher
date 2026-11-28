@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+launcher=$(readlink -f -- "$0")
+bindir=$(dirname -- "$launcher")
+app=$(CDPATH='' cd -- "$bindir/../share/diff-inbox" && pwd)
+
+export BUNDLE_GEMFILE="$app/Gemfile" BUNDLE_PATH="$app/vendor/bundle"
+export BUNDLE_WITHOUT=development:test BUNDLE_DISABLE_SHARED_GEMS=true
+export BUNDLE_FROZEN=true BUNDLE_VERSION=system BUNDLE_IGNORE_CONFIG=1
+exec "$bindir/ruby" "$app/bin/diff-inbox" "$@"
