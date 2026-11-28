@@ -30,6 +30,8 @@ sh packaging/xbps/build.sh ./xbps-repo
 
 The builder resolves the pinned gems from `Gemfile.lock` and writes the package and XBPS index to `./xbps-repo`.
 
+Pushing a release tag such as `v0.2.0` runs the [XBPS workflow](.github/workflows/xbps.yml). Each architecture builds on a native runner, installs the package into a fresh Void container, and runs the demo with networking disabled. Download the unsigned `.xbps` file and architecture index from each successful job’s artifacts. Sign the packages and update the public XBPS repository locally.
+
 ### Run from source
 
 Use Ruby 3.4 or newer. Install the GTK3 and native gem build dependencies with your normal XBPS privileges.

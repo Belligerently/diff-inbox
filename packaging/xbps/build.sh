@@ -1,8 +1,14 @@
 #!/bin/sh
 set -eu
 
-if [ "$#" -ne 1 ]; then
-    echo "Usage: $0 OUTPUT_DIRECTORY" >&2
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
+    echo "Usage: $0 OUTPUT_DIRECTORY [VERSION]" >&2
+    exit 2
+fi
+
+version=${2-0.1.0}
+if ! ruby -e 'exit(/\A[0-9]+\.[0-9]+\.[0-9]+\z/.match?(ARGV.fetch(0)))' "$version"; then
+    echo "Expected a version such as 0.1.0, got: $version" >&2
     exit 2
 fi
 
@@ -13,7 +19,7 @@ output=$(CDPATH='' cd -- "$1" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 
-package=diff-inbox-0.1.0_1
+package=diff-inbox-${version}_1
 arch=$(xbps-uhelper arch)
 ruby_abi=$(ruby -e 'print RUBY_VERSION.split(".").first(2).join(".")')
 next_ruby_abi=$(ruby -e 'major, minor = RUBY_VERSION.split("."); print "#{major}.#{minor.to_i + 1}"')
