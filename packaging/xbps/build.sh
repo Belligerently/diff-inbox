@@ -48,8 +48,13 @@ install -m 644 "$recipe/diff-inbox.desktop" "$stage/usr/share/applications/"
 # Keep installed gems and native extensions, without the download cache or build logs.
 bundle_tree=$app/vendor/bundle/ruby
 rm -rf -- "$bundle_tree"/*/cache
-find "$bundle_tree" -type d -name .git -prune -exec rm -rf -- {} +
-find "$bundle_tree" -type f \( -name gem_make.out -o -name mkmf.log \) -delete
+(
+    cd "$bundle_tree"
+    ruby -rfileutils -e '
+      FileUtils.rm_rf(Dir.glob("**/.git", File::FNM_DOTMATCH).select { |path| File.directory?(path) })
+      FileUtils.rm_f(Dir.glob("**/{gem_make.out,mkmf.log}", File::FNM_DOTMATCH))
+    '
+)
 
 cd "$output"
 xbps-create -A "$arch" -n "$package" \
