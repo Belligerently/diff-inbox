@@ -1,0 +1,75 @@
+name: Build and test XBPS packages
+
+on:
+  push:
+    tags:
+      - 'v[0-9]*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  VOID_IMAGE: ghcr.io/void-linux/void-glibc@sha256:7de4630b6d3e0a76e9e68771837c15fc179e320de292b06e29c7292756d29583
+
+jobs:
+  xbps:
+    name: Void Linux ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Build the unsigned package
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/xbps"
+          set -- "$EXPECTED_ARCH"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            set -- "$@" "${GITHUB_REF_NAME#v}"
+          fi
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/src:ro" \
+            --volume "$RUNNER_TEMP/xbps:/out" \
+            "$VOID_IMAGE" sh -ec '
+              test "$(xbps-uhelper arch)" = "$1"
+              shift
+              xbps-install -Suy xbps
+              xbps-install -uy
+              xbps-install -y git ruby ruby-devel base-devel pkgconf gtk+3-devel \
+                gobject-introspection libgirepository-devel cairo-devel libffi-devel
+              BUNDLE_BUILD__FIDDLE=--enable-system-libffi sh /src/packaging/xbps/build.sh /out "$@"
+            ' sh "$@"
+
+      - name: Install from the local XBPS repository
+        run: |
+          docker build --build-arg "VOID_IMAGE=$VOID_IMAGE" \
+            --file packaging/xbps/smoke.Dockerfile \
+            --tag diff-inbox-xbps-smoke "$RUNNER_TEMP/xbps"
+
+      - name: Run the installed demo offline
+        run: |
+          docker run --rm --network none \
+            --volume "$GITHUB_WORKSPACE/packaging/xbps:/checks:ro" \
+            diff-inbox-xbps-smoke sh /checks/smoke.sh
+
+      - name: Save package and local XBPS index
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: diff-inbox-xbps-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/xbps/*.xbps
+            ${{ runner.temp }}/xbps/${{ matrix.arch }}-repodata
+          compression-level: 0
+          if-no-files-found: error
